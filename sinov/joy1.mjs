@@ -1,0 +1,2 @@
+import {start} from './lib.mjs';// yuqoridan: node joy1.mjs port x,z x,z
+const [,,port,...l]=process.argv;const b=await start({port:+port});await b.go('?auto');await b.ready();await b.ev(`D33.pauseIt(true);D33.setQ(3);D33.hour(11);D33.setWx('clear',true)`);let i=0;for(const q of l){const [x,z]=q.split(',').map(Number);await b.ev(`D33.tele(${x},${z});D33.draw();D33.free(${x},34,${z+16},${x},0,${z})`);await b.ms(200);await b.shot('u'+i++);}b.stop();

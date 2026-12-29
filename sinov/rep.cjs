@@ -1,0 +1,1 @@
+const fs=require('fs');module.exports=(f,l)=>{f='C:/Users/hp/Desktop/damas_33/'+f;let t=fs.readFileSync(f,'utf8');for(const[a,b]of l){const n=t.split(a).length-1;if(n!==1)console.log('!!',f.split('/').pop(),n,a.slice(0,90));t=t.replace(a,()=>b);}fs.writeFileSync(f,t);};

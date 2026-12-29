@@ -1,0 +1,3 @@
+import {start} from './lib.mjs';const b=await start({port:9382});await b.go('?auto');await b.ready();await b.ev('D33.setQ(3);D33.sit(D33.own())');await b.ms(2500);
+await b.ev('D33.cam(0)');await b.key('KeyW',1);await b.ms(2600);await b.shot('d1');await b.ev('D33.cam(3)');await b.ms(700);await b.shot('d2');await b.key('KeyW',0);
+await b.ev("D33.cam(0);D33.S.set.wx='rain';D33.setWx('rain',true);D33.hour(14)");await b.ms(1200);await b.shot('d3');await b.ev('D33.hour(21.5)');await b.ms(900);await b.shot('d4');await b.ev("D33.setWx('snow',true);D33.hour(11)");await b.ms(900);await b.shot('d5');await b.ev("D33.setWx('clear',true);D33.hour(18.2)");await b.ms(900);await b.shot('d6');console.log('fps',await b.ev('D33.perf.fps'),b.log.slice(0,6).join('\n'));b.stop();

@@ -1,0 +1,2 @@
+// Jonli sayt: oddiy ochilish vaqti (telefon o'lchami), yuklangan hajm, tez borish
+import {start} from './lib.mjs';const b=await start({url:'https://damas33.95-217-239-52.sslip.io/',port:9389,w:844,h:390,dpr:2,touch:true});await b.go('');for(let i=0;i<200;i++){if(await b.ev('!!window.D33&&document.querySelector("#load").hidden'))break;await b.ms(100);}console.log(await b.ev('(performance.now()|0)+" ms, MB "+(performance.getEntriesByType("resource").reduce((s,r)=>s+r.transferSize,0)/1e6).toFixed(1)'));await b.shot('z3');console.log(b.log.join('\n')||'xato yoq');b.stop();

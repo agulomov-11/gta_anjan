@@ -1,0 +1,1 @@
+import {start} from './lib.mjs';const b=await start({port:9451,w:844,h:390,touch:1,dpr:1.5});await b.go('?auto&touch');await b.ready();await b.ms(600);await b.shot('t_piy');await b.ev('D33.sit(D33.own());D33.YP.jinoyat(2,"sinov");D33.G.startMission(20)');await b.ms(5200);await b.shot('t_mash');console.log(b.log.slice(0,4).join('\n')||'xato yoq');b.stop();

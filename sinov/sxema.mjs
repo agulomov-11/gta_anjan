@@ -1,0 +1,12 @@
+// OSM sxemasi: node sinov/sxema.mjs cx cz R nom
+import fs from 'fs';import {start,OUT} from './lib.mjs';
+const [cx,cz,R,nom]=[+process.argv[2],+process.argv[3],+process.argv[4],process.argv[5]];
+const KX=111320*Math.cos(40.7775*Math.PI/180),KZ=111050,X=p=>[(p.lon-72.35)*KX,(40.7775-p.lat)*KZ],S=1000/(2*R),P=q=>[(q[0]-cx+R)*S,(q[1]-cz+R)*S];
+let o='';const tr=JSON.parse(fs.readFileSync('xarita/manba/daraxt.json'));
+for(const f of ['maydon','bino','yol','nuqta'])for(const e of JSON.parse(fs.readFileSync(`xarita/manba/${f}.json`)).elements){const t=e.tags||{},g=(e.geometry||(e.lat?[e]:[])).filter(Boolean).map(X);if(!g.length||!g.some(q=>Math.abs(q[0]-cx)<R*1.1&&Math.abs(q[1]-cz)<R*1.1))continue;const d=g.map(q=>P(q).map(v=>v.toFixed(1)).join()).join(' ');
+if(f==='maydon')o+=`<polygon points="${d}" fill="#cfe8c0" stroke="#7a7"/>`;else if(f==='bino')o+=`<polygon points="${d}" fill="#d9c7b0" stroke="#765"/>`;else if(f==='yol')o+=`<polyline points="${d}" fill="none" stroke="${/foot|path|ped/.test(t.highway)?'#c33':/service/.test(t.highway)?'#99c':'#446'}" stroke-width="${/prim|trunk|second/.test(t.highway)?5:2}"/>`;if(t.name||t.amenity==='fountain'||t.historic){const q=P([g.reduce((s,p)=>s+p[0],0)/g.length,g.reduce((s,p)=>s+p[1],0)/g.length]);if(f!=='yol')o+=`<circle cx="${q[0]}" cy="${q[1]}" r="3" fill="red"/><text x="${q[0]+4}" y="${q[1]}" font-size="11">${(t.name||t.amenity).replace(/[<&]/g,'').slice(0,26)}</text>`;}}
+for(const q of Array.isArray(tr)?tr:tr.t||[]){const p=P(q);if(p[0]>0&&p[0]<1000&&p[1]>0&&p[1]<1000)o+=`<circle cx="${p[0]|0}" cy="${p[1]|0}" r="2.5" fill="#2a2" opacity=".5"/>`;}
+for(let v=Math.ceil((cx-R)/50)*50;v<cx+R;v+=50){const p=(v-cx+R)*S;o+=`<line x1="${p}" y1="0" x2="${p}" y2="1000" stroke="#0002"/><text x="${p}" y="10" font-size="10" fill="blue">${v}</text>`;}
+for(let v=Math.ceil((cz-R)/50)*50;v<cz+R;v+=50){const p=(v-cz+R)*S;o+=`<line x1="0" y1="${p}" x2="1000" y2="${p}" stroke="#0002"/><text x="0" y="${p}" font-size="10" fill="blue">${v}</text>`;}
+fs.writeFileSync(`${OUT}${nom}.svg`,`<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" style="background:#fff"><rect width="1000" height="1000" fill="#fff"/>${o}</svg>`);
+const b=await start({port:+process.argv[6]||9391,w:1000,h:1000});await b.nav?.('about:blank');await b.ev(`document.documentElement.innerHTML=${JSON.stringify(fs.readFileSync(`${OUT}${nom}.svg`,'utf8'))};document.body.style.margin=0;`);await b.shot(nom);b.stop();

@@ -1,0 +1,28 @@
+# Damas 33 o'yini: tayyor fayllar + kichik PHP (ob-havo, nomerlar)
+damas33.95-217-239-52.sslip.io {
+	encode zstd gzip
+	root * /opt/damas33/sayt
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy no-referrer
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+	}
+	@map path /xarita/* /ovoz/* /odam/* /mashina/*
+	@boshqa not path /xarita/* /ovoz/* /odam/* /mashina/*
+	header @boshqa Cache-Control "no-cache"
+	header @map Cache-Control "public, max-age=604800"
+	@api path /api.php
+	handle @api {
+		request_body {
+			max_size 4KB
+		}
+		root * /opt/damas33/server
+		php_fastcgi unix//run/php/damas33.sock
+	}
+	handle {
+		file_server {
+			precompressed gzip
+		}
+	}
+}

@@ -1,0 +1,3 @@
+import {start} from './lib.mjs';const b=await start({port:9387});await b.go('?auto');await b.ready();await b.ev('D33.pauseIt(true);D33.setQ(3);D33.sit(D33.own())');
+await b.ev(`(()=>{const D=D33,p=D.place.ozbegim;D.tele(p.x,p.z,p.yaw);D.TR.cars.length=0;D.TR.cars.push(D.P.car);const c=D.TR.makeCar('bus',p.x-Math.sin(p.yaw)*8,p.z-Math.cos(p.yaw)*8,p.yaw);c.parked=1;D.TR.cars.push(c);D.hour(20);for(let i=0;i<60;i++)D.camera(1/30);D.draw()})()`);await b.shot('k1');
+await b.ev(`(()=>{const D=D33;D.TR.cars.length=1;const p=D.place.hokim;D.tele(p.x,p.z,p.yaw);D.hour(21);for(let i=0;i<60;i++)D.step(1/30);D.TR.populate(D.P,40,()=>false,true);for(let i=0;i<90;i++){D.step(1/30);D.camera(1/30)}D.draw()})()`);await b.shot('k2');console.log(b.log.join('\n')||'xato yoq');b.stop();

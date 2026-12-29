@@ -1,0 +1,4 @@
+import {start} from './lib.mjs';const b=await start();const t=Date.now();await b.go('?auto');console.log('ready',await b.ready(),Date.now()-t,'ms');await b.ms(2500);await b.shot('a1');
+console.log(await b.ev(`(()=>{const g=document.createElement('canvas').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info');return g.getParameter(e.UNMASKED_RENDERER_WEBGL)})()`));
+console.log(await b.ev('JSON.stringify({fps:D33.perf.fps,calls:D33.info().render.calls,tri:D33.info().render.triangles,cars:D33.TR.cars.length,ppl:D33.TR.people.length,q:D33.S.set.q,ms:(()=>{const t=performance.now();for(let i=0;i<20;i++)D33.step(.016);return (performance.now()-t)/20})()})'));
+await b.ev('D33.sit(D33.own());D33.cam(0)');await b.ms(1500);await b.shot('a2');console.log(b.log.slice(0,8).join('\n'));b.stop();

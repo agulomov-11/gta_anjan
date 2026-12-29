@@ -1,0 +1,7 @@
+import {start} from './lib.mjs';// ko'cha, ajratgich, tun, gapirish ko'rinishlari
+const [,,port='9421',only='']=process.argv;const b=await start({port:+port});await b.go('?auto');await b.ready();await b.ev(`D33.pauseIt(true);D33.setQ(3);D33.setWx('clear',true);D33.hour(10)`);
+const med=await b.ev(`(()=>{const o={};let all=0;for(const l of D33.MED.values())for(const m of l){o[m[3]]=(o[m[3]]||0)+1;}return JSON.stringify(o)})()`);console.log('buyumlar',med);
+const at=async(n,x,z,X,Z,y=2.2,Y=1.5,h=10)=>{const e=await b.ev(`(()=>{const D=D33;D.hour(${h});D.tele(${x},${z});D.TR.populate(D.P,26,()=>false,true);D.TR.crowd(D.P,24,()=>false,true);D.cam(0);D.draw();D.free(${[x,y,z,X,Y,Z]})})()`);if(e)console.log(n,e);await b.ms(250);await b.shot('k_'+n);};
+const P=JSON.parse(await b.ev(`(()=>{const o={0:[],3:[]};for(const l of D33.MED.values())for(const m of l)if(o[m[3]]&&Math.hypot(m[0]+0,m[1]+600)<1500)o[m[3]].push(m);return JSON.stringify([o[0][Math.floor(o[0].length*.3)],o[0][Math.floor(o[0].length*.7)],o[3][Math.floor(o[3].length*.5)]])})()`));let i=0;for(const m of P){if(!m)continue;const [x,z,a]=m;await at('med'+i++,x-Math.sin(a)*16+Math.cos(a)*4,z-Math.cos(a)*16-Math.sin(a)*4,x+Math.sin(a)*14,z+Math.cos(a)*14,3.4,1);}
+if(only)await at('med',...P[2].slice(0,2),P[2][0]+Math.sin(P[2][2])*14,P[2][1]+Math.cos(P[2][2])*14,3.4,1);else{await at('tun',84,-640,140,-705,5,9,22.5);await at('oy',30,-545,-20,-503,3,64,22.5);}
+console.log(b.log.slice(0,4).join('\n')||'ok');b.stop();

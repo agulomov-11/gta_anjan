@@ -1,0 +1,3 @@
+import {spawn} from 'child_process';import fs from 'fs';// node sinov/yig.mjs chiqish a b c d : 4 rasmni bittaga
+const [,,out,...n]=process.argv,D='C:/Users/hp/Desktop/damas_33/sinov/natija/';const w=n.length>1?800:1280,h=w*9/16,r=Math.ceil(n.length/(n.length>1?2:1));const f=D+out+'.html';fs.writeFileSync(f,`<body style="margin:0;font-size:0">`+n.map(q=>`<img src="${q}.jpg?${Date.now()}" style="width:${w}px;height:${h}px">`).join(''));
+const p=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless=new','--allow-file-access-from-files','--user-data-dir='+D+'profy','--hide-scrollbars',`--window-size=${n.length>1?1600:1280},${r*h}`,'--screenshot='+D+out+'.png','file:///'+f]);p.on('exit',()=>{fs.rmSync(f);});

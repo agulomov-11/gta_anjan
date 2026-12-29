@@ -1,0 +1,1 @@
+import {start} from './lib.mjs';const b=await start({port:9398});await b.go('?auto');await b.ready();await b.ev(`D33.pauseIt(true);D33.setQ(2);D33.tele(-727,-1326);D33.free(-727,38,-1290,-727,0,-1326)`);await b.shot('c0');await b.ev(`D33.tele(-437,-844);D33.free(-437,38,-808,-437,0,-844)`);await b.shot('c1');b.stop();
