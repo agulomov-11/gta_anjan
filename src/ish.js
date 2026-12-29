@@ -1,0 +1,83 @@
+// Yon ishlar (taksi, kuryer, tez yordam, ta'qib), ko'cha poygalari, biznes, bo'yoqxona, oshxona, haydash bonuslari va yutuqlar
+import * as T from 'three';
+import { city, hyp, clamp, nearRoad, pick, qishloq } from './data.js';
+import { scene } from './world.js';
+import { S, save, fmt } from './save.js';
+import { place, joyga, nm } from './missions.js';
+import * as TR from './traffic.js';
+import * as SND from './sound.js';
+import * as YP from './ypx.js';
+import * as FX from './effekt.js';
+let H; export const ulash = h => { H = h; };
+// ---------- Joylar ----------
+/** [id, nom, narx, bir soatlik foyda, asos joy, dx, dz] */
+const BIZ = [['somsa', 'Somsaxona', 8e6, 2e5, 'bozor', -120, -60], ['non', 'Novvoyxona', 12e6, 3e5, 'devona', 90, 40], ['moy', 'Avtomoyka', 2e7, 5e5, 'vokzal', -140, 60], ['choy', 'Choyxona', 35e6, 9e5, 'bog', 60, 120], ['tel', "Telefon do'koni", 6e7, 16e5, 'hamkor', 80, -90], ['taksi', 'Taksopark', 1e8, 28e5, 'shahar', -160, 90], ['toy', "To'yxona ulushi", 18e7, 5e6, 'toy', 40, 60], ['salon', 'Avtosalon ulushi', 4e8, 12e6, 'adu', 150, 120]];
+const BOY = [['vokzal', 160, -70], ['bozor', 170, 110], ['jome', -150, 120], ['teatr', 130, -160], ['asaka', 60, 60], ['shahrixon', 60, 60], ['xonobod', 50, 50], ['paxtaobod', 50, 50], ['marhamat', 50, 50], ['qorgon', 50, 50]];
+const OSH = [['bozor', 70, 40, 'Osh markazi'], ['teatr', -90, 60, 'Somsa va choy'], ['vokzal', 60, 70, 'Lagʻmon uyi'], ['adu', -70, -60, 'Talabalar oshxonasi'], ['jome', 60, -50, 'Kabob'], ['asaka', -50, 40, 'Asaka oshxonasi'], ['shahrixon', -50, 40, 'Shahrixon palov'], ['xonobod', -40, 40, 'Xonobod choyxonasi']];
+export const biz = [], boy = [], osh = []; let mk = null; const mt = new T.Matrix4(), ran = new T.Color();
+export function joyla(mat, geo) {
+  for (const [id, n, narx, foyda, a, dx, dz] of BIZ) { const p = place[a] && joyga(n, place[a].x + dx, place[a].z + dz); if (p) biz.push({ ...p, id, narx, foyda, t: 'biz' }); }
+  for (const [a, dx, dz] of BOY) { const p = place[a] && joyga("Bo'yoqxona", place[a].x + dx, place[a].z + dz); if (p) boy.push({ ...p, t: 'boy' }); }
+  for (const [a, dx, dz, n] of OSH) { const p = place[a] && joyga(n, place[a].x + dx, place[a].z + dz); if (p) osh.push({ ...p, t: 'osh' }); }
+  const m = mat.clone(); m.color = new T.Color('#fff'); mk = new T.InstancedMesh(geo, m, 12); mk.frustumCulled = false; mk.count = 0; for (let i = 0; i < 12; i++) mk.setColorAt(i, ran); scene.add(mk);
+}
+const RANG = { biz: '#ffc24d', boy: '#4db8ff', osh: '#ff8b4d' };
+export const belgilar = big => { if (!biz.length) return []; const P = H.P, R = big ? 1e9 : 420, l = []; for (const q of [...biz, ...boy, ...osh]) { const x = q.t === 'boy' ? q.x : q.px, z = q.t === 'boy' ? q.z : q.pz; if (hyp(x - P.x, z - P.z) < R) l.push({ x, z, c: RANG[q.t], r: big ? 4 : 3.5, t: big ? q.n + (q.t === 'biz' && S.biz?.[q.id] ? ' (sizniki)' : '') : '' }); } return l; };
+// ---------- Biznes ----------
+const HADD = 48, soat = () => S.day * 24 + S.hour; export const yigim = b => { const o = S.biz?.[b.id]; return o === undefined ? 0 : Math.round(Math.min(HADD, Math.max(0, soat() - o)) * b.foyda / 1e4) * 1e4; };
+export function sotib(id) { const b = biz.find(q => q.id === id); if (!b || S.biz?.[id] !== undefined) return false; if (!H.spend(b.narx)) return false; (S.biz ||= {})[id] = soat(); save(); H.card('good', b.n, 'Endi bu biznes sizniki'); SND.coin(); return true; }
+export function yigib(id, uzoq) { let s = 0; for (const b of biz) if ((!id || b.id === id) && S.biz?.[b.id] !== undefined) { const y = yigim(b); if (y > 0) { s += y; S.biz[b.id] = soat(); } } if (uzoq) s = Math.round(s * .8 / 1e4) * 1e4; if (!s) return H.toast("Hali foyda yig'ilmagan"); S.money += s; S.foyda = (S.foyda || 0) + s; save(); SND.coin(); H.toast(`Foyda: <b>+${fmt(s)}</b> so'm`, 'good'); }
+// ---------- Yaqindagi amal ----------
+let boyT = 0; export function yaqin() { const P = H.P; if (P.car || H.mis()) return null; for (const b of biz) if (hyp(b.px - P.x, b.pz - P.z) < 2.6) { const bor = S.biz?.[b.id] !== undefined; return bor ? { k: 'b' + b.id + (yigim(b) > 0), t: `${b.n}: foydani olish`, f: () => yigib(b.id) } : { k: 'n' + b.id, t: `${b.n}ni sotib olish: ${fmt(b.narx)} so'm`, f: () => sotib(b.id) }; }
+  for (const o of osh) if (hyp(o.px - P.x, o.pz - P.z) < 2.6) return { k: 'osh', t: `${o.n}: ovqatlanish, 30 000 so'm`, f: () => { if (P.hp >= 100 && P.kuch > .95) return H.toast("Qorningiz to'q"); if (!H.spend(3e4)) return; P.hp = 100; P.kuch = 1; P.hol = false; S.osh = (S.osh || 0) + 1; H.toast(pick(['Osh bo\'lsin!', 'Yoqimli ishtaha!', 'Mazali ekan, kuch kirdi']), 'good'); } }; return null; }
+function boyoq(dt) { const P = H.P, c = P.car; boyT -= dt; if (!c || boyT > 0 || Math.abs(c.v) > 1.5) return; for (const b of boy) if (hyp(b.x - c.x, b.z - c.z) < 5) { boyT = 14; const y = YP.Y.lvl; if (c.dmg < 3 && !c.ez && !y) return H.toast("Bo'yoqxona: mashina butun, qidiruv ham yo'q"); if (y && YP.Y.kor) return H.toast("YPX ko'rib turibdi. Avval ko'zdan yo'qoling", 'bad'); if (!H.spend(6e5)) return; H.qora(async () => { H.tuzat(c); if (y) { YP.tugat(true); } }, "Bo'yoqxona", y ? "Mashina yangilandi, YPX sizni tanimaydi" : 'Mashina yangidek'); return; } }
+// ---------- Yon ishlar ----------
+const vaqtincha = (k, v) => Object.defineProperty(place, k, { value: v, enumerable: false, configurable: true, writable: true });
+/** Tasodifiy manzil: a..b metr uzoqlikda */
+function manzil(k, a, b, x = H.P.x, z = H.P.z, n = 0) { for (let i = 0; i < 40; i++) { const g = Math.random() * 6.283, R = a + Math.random() * (b - a), X = x + Math.sin(g) * R, Z = z + Math.cos(g) * R, r = nearRoad(X, Z, s => s.a >= 0 && city.nodes[s.a].ok && s.r.k < 4 && s.l > 12, 3); if (!r) continue; const p = joyga(r.s.r.name || qishloq(X, Z) || "Ko'rsatilgan manzil", X, Z); if (p && hyp(p.x - x, p.z - z) > a * .6) { vaqtincha(k, p); return p; } } if (n < 5) return manzil(k, a, b * 1.5, x, z, n + 1); vaqtincha(k, place.bozor); return place.bozor; }
+/** O'yinchidan qochadigan tomon */
+const qochish = p => { let b = null, bs = -9; const a = Math.atan2(p.x - H.P.x, p.z - H.P.z); for (let i = 0; i < 6; i++) { const q = manzil('_8', 1300, 2800, p.x, p.z), s = Math.cos(Math.atan2(q.x - p.x, q.z - p.z) - a); if (s > bs) { bs = s; b = q; } } return b; };
+export const ISH = [
+  { id: 'taksi', n: 'Taksi', d: "Mijozni manziliga vaqtida yetkazing. Ketma-ket 5 ta safar uchun qo'shimcha haq." },
+  { id: 'kuryer', n: 'Kuryer', d: "Somsani issig'ida tarqating: manzil yonidan sekin o'tsangiz bas, to'xtash shart emas." },
+  { id: 'tez', n: 'Tez yordam', d: "Bemorlarni shifoxonaga yetkazing. Har bosqichda bemor ko'payadi." },
+  { id: 'taqib', n: "Ta'qib", d: "YPXga yordam: qochayotgan mashinani urib to'xtating yoki yo'lini to'sing." }];
+let ketma = 0; const YUTUQ1 = { taksi: 'safar', kuryer: 'buyurtma', tez: 'bosqich', taqib: "ta'qib" };
+export function ish(id, L = 1) { if (L === 1) ketma = 0; const st = []; let pay = 0, d = ''; const kim = nm();
+  if (id === 'taksi') { const a = manzil('_1', 120, 600), b = manzil('_2', 700, 1500 + L * 250, a.x, a.z), l = hyp(a.x - b.x, a.z - b.z); st.push({ do: 'pick', a: '_1', q: 1, x: `Mijoz kutyapti: ${a.n}` }, { do: 'drop', a: '_2', t: 1.45, x: `«${b.n}ga haydang»` }); pay = 15e4 + l * 140; d = `${kim} taksi chaqirdi`; }
+  if (id === 'kuryer') { vaqtincha('_0', [...osh].sort((p, q) => hyp(p.x - H.P.x, p.z - H.P.z) - hyp(q.x - H.P.x, q.z - H.P.z))[0] || place.bozor); st.push({ do: 'pass', a: '_0', x: `Somsani oling: ${place._0.n}` }); const n = Math.min(8, 2 + L); let q = place._0; for (let i = 1; i <= n; i++) { q = manzil('_' + i, 250, 700, q.x, q.z); st.push({ do: 'tashla', a: '_' + i, t: 1.5, who: pick(['Female_Adult_05', 'Male_Adult_03', 'Female_Adult_08', 'Male_Adult_11']), x: `Buyurtma ${i}/${n}: ${q.n}` }); } pay = n * 28e4; d = `${n} ta buyurtma`; }
+  if (id === 'tez') { const n = Math.min(4, 1 + Math.floor((L - 1) / 2)); let q = place.shifo; for (let i = 1; i <= n; i++) { q = manzil('_' + i, 350, 900 + L * 60, q.x, q.z); st.push({ do: 'pick', a: '_' + i, q: 1, qosh: 1, t: 1.6, x: `Bemor ${i}/${n}: ${q.n}` }); } st.push({ do: 'drop', a: 'shifo', t: 1.35, x: 'Shifoxonaga yetkazing' }); pay = n * 9e5 + L * 2e5; d = `${n} bemor yordam kutyapti`; }
+  if (id === 'taqib') { st.push({ do: 'ushla', x: "Qochayotgan mashinani to'xtating", c: ['nexia2', 'cobalt', 'lacetti', 'malibu', 'k5'][Math.min(4, L - 1)] }); pay = 12e5 + L * 5e5; d = 'Jinoyatchi mashinada qochyapti'; }
+  pay = Math.round(pay / 1e4) * 1e4; const q = ISH.find(o => o.id === id);
+  H.startMission({ n: q.n, sar: `${q.n}, ${L}-${YUTUQ1[id]}`, d, pay, ish: id, st, j: st[0].a, oldin: H.P.car ? null : "Avval mashinaga o'tiring",
+    tugadi: () => { const r = S.ish ||= {}; r[id] = Math.max(r[id] || 0, L); S.ishN = (S.ishN || 0) + 1; ketma++; let b = 0; if (ketma % 5 === 0) { b = pay; S.money += b; H.toast(`Ketma-ket ${ketma} ta! Qo'shimcha <b>+${fmt(b)}</b> so'm`, 'good'); } save(); keyin = { t: 3.2, id, L: L + 1 }; }, yiqildi: () => { keyin = null; } }); }
+let keyin = null; export const ishToxta = () => { keyin = null; };
+// ---------- Ko'cha poygalari ----------
+export const POY = [
+  { id: 'markaz', n: 'Markaz halqasi', p: ['teatr', 'hokim', 'adu', 'ozbegim'], a: 'ozbegim', r: ['nexia2', 'spark'], tik: 5e5, pay: 3e6 },
+  { id: 'eski', n: 'Eski shahar', p: ['devona', 'jome', 'teatr'], a: 'teatr', r: ['nexia3', 'cobalt', 'lacetti'], tik: 1e6, pay: 6e6 },
+  { id: 'vokzal', n: 'Vokzal yugurigi', p: ['bozor', 'hamkor', 'vokzal'], a: 'vokzal', r: ['lacetti', 'onix', 'tracker'], tik: 2e6, pay: 12e6 },
+  { id: 'trassa', n: 'Shahrixon trassasi', p: ['asaka', 'shahrixon'], a: 'bozor', r: ['k5', 'malibu', 'champion'], tik: 4e6, pay: 25e6 },
+  { id: 'viloyat', n: 'Viloyat marrasi', p: ['paxtaobod', 'izboskan', 'ozbegim'], a: 'ozbegim', r: ['malibu', 'k5', 'chazor'], tik: 8e6, pay: 6e7 }];
+export function poyga(i) { const q = POY[i]; if (!q.p.every(k => place[k])) return H.toast("Bu poyga hozir yopiq"); if (S.money < q.tik) return H.spend(q.tik); H.startMission({ n: q.n, sar: "Ko'cha poygasi", d: `Tikilgan pul ${fmt(q.tik)} so'm. Startga o'z mashinangizda keling.`, pay: q.pay, poyga: q.id, j: q.a, st: [{ do: 'pass', a: q.a, x: `Startga boring: ${place[q.a].n}` }, { do: 'race', p: q.p, r: q.r, boshi: () => { S.money -= q.tik; H.toast(`Tikildi: ${fmt(q.tik)} so'm`); } }],
+    tugadi: m => { const r = S.rek ||= {}, v = m.vaqt || 0, eski = r[q.id]; S.poy = (S.poy || 0) + (eski ? 0 : 1); if (!eski || v < eski) { r[q.id] = v; setTimeout(() => H.toast(`Yangi rekord: <b>${soniya(v)}</b>`, 'good'), 900); } save(); } }); }
+export const soniya = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0') + '.' + Math.floor(v % 1 * 10);
+// ---------- Haydash bonuslari ----------
+let dr = 0, drM = 0, drY = 0, tegdi = 0; const yaq = new Map(); export const zarba = () => { tegdi = 1; dr = drM = drY = 0; };
+function bonus(dt) { const P = H.P, c = P.car, e = document.querySelector('#bonus'); if (!c) { dr = 0; e.hidden = true; return; } const v = Math.abs(c.v);
+  const sir = v > 7 && c.slip > 2.4 && !c.rough; if (sir) { dr += dt; drY = 0; drM += v * dt; } else if (dr) { drY += dt; if (drY > .7 || v < 3) { if (dr > 1.3 && !tegdi) { const p = Math.round(drM * dr * 900 / 1e4) * 1e4; if (p > 0) { S.money += p; H.toast(`Drift ${Math.round(drM)} m: <b>+${fmt(p)}</b> so'm`, 'good'); S.drift = Math.max(S.drift || 0, Math.round(drM)); } } dr = drM = drY = 0; } } e.hidden = !(dr > .6); if (!e.hidden) e.textContent = `Drift ${Math.round(drM)} m`;
+  if (tegdi > 0) tegdi = Math.max(0, tegdi - dt); if (v > 15) { S.tez = Math.max(S.tez || 0, Math.round(v * 3.6)); for (const b of TR.cars) { if (b === c || b.parked || b.fiz) continue; const dx = b.x - c.x, dz = b.z - c.z; if (Math.abs(dx) > 8 || Math.abs(dz) > 8) continue; const l = Math.abs(dx * Math.cos(c.yaw) - dz * Math.sin(c.yaw)), f = Math.abs(dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw)); if (f < 1.2 && l < c.C.W / 2 + b.C.W / 2 + .55 && !tegdi && (yaq.get(b) || 0) < performance.now()) { yaq.set(b, performance.now() + 9000); const p = 2e4 + Math.round(v / 5) * 1e4; S.money += p; S.qil = (S.qil || 0) + 1; H.toast(`Qil farqi bilan o'tdingiz: +${fmt(p)} so'm`); if (yaq.size > 40) yaq.clear(); } } } }
+// ---------- Yutuqlar ----------
+export const YUT = [['Birinchi qadam', "Bitta missiyani bajaring", s => s.mis > 0 || s.hik > 0], ['Haydovchi', 'Haydovchi ishining 20 missiyasi', s => s.mis >= 20], ['Afsona', 'Hikoyaning 10 qismi', s => s.hik >= 10], ['Taksichi', 'Taksida 10-safar', s => s.ish?.taksi >= 10], ['Chaqqon kuryer', 'Kuryerlikda 5-bosqich', s => s.ish?.kuryer >= 5], ['Jon qutqaruvchi', 'Tez yordamda 6-bosqich', s => s.ish?.tez >= 6], ['Quvg\'in ustasi', "5-ta'qib", s => s.ish?.taqib >= 5], ['Poygachi', 'Hamma poygada yuting', s => (s.poy || 0) >= 5], ['Tadbirkor', 'Bitta biznes oling', s => Object.keys(s.biz || {}).length > 0], ['Boy odam', 'Hamma biznes sizniki', s => Object.keys(s.biz || {}).length >= 8], ["Do'ppi yig'uvchi", "33 ta oltin do'ppi", s => s.dop.length >= 33], ['Drift ustasi', '80 metr drift', s => (s.drift || 0) >= 80], ['Qil ustida', '25 marta qil farqi bilan o\'ting', s => (s.qil || 0) >= 25], ['Uchqur', 'Soatiga 160 km', s => (s.tez || 0) >= 160], ['Sayyoh', '100 km yo\'l yuring', s => s.km >= 100], ['Piyoda', '5 km piyoda yuring', s => (s.pm || 0) >= 5000], ['Avtopark', '5 ta mashina', s => s.cars.length >= 5], ['Suzuvchi', 'Suzish 30 ga yetsin', s => (s.kn?.suz || 0) >= 30], ['Chidamli', 'Chidamlilik 50 ga yetsin', s => (s.kn?.nafas || 0) >= 50], ['Mehmondo\'st', '10 marta ovqatlaning', s => (s.osh || 0) >= 10]];
+export const foiz = () => Math.round((S.mis / 20 * 20 + S.hik / 10 * 25 + S.dop.length / 33 * 10 + Math.min(1, Object.keys(S.biz || {}).length / 8) * 15 + Math.min(1, (S.poy || 0) / 5) * 10 + (S.yu || []).length / YUT.length * 20));
+let yT = 4; function yutuq(dt) { if ((yT -= dt) > 0) return; yT = 2; const l = S.yu ||= []; YUT.forEach(([n, d, f], i) => { if (!l.includes(i) && f(S)) { l.push(i); S.money += 1e6; save(); SND.coin(); H.toast(`Yutuq: <b>${n}</b>. +1 000 000 so'm`, 'good'); } }); }
+// ---------- Har kadr ----------
+export function tick(dt) { if (!mk) return; const P = H.P; let n = 0; for (const q of [...biz, ...boy, ...osh]) { const x = q.t === 'boy' ? q.x : q.px, z = q.t === 'boy' ? q.z : q.pz; if (n >= 12 || hyp(x - P.x, z - P.z) > 170) continue; const k = q.t === 'boy' ? .95 : .4; mk.setMatrixAt(n, mt.makeScale(k, q.t === 'boy' ? .45 : .65, k).setPosition(x, 1, z)); mk.setColorAt(n++, ran.set(RANG[q.t])); } mk.count = n; mk.visible = n > 0; mk.instanceMatrix.needsUpdate = true; mk.instanceColor.needsUpdate = true;
+  boyoq(dt); bonus(dt); yutuq(dt); if (keyin && !H.mis()) { keyin.t -= dt; if (keyin.t <= 0) { const k = keyin; keyin = null; if (P.car && !YP.Y.lvl) ish(k.id, k.L); else H.toast("Ish tugadi. Davom etish uchun menyudagi «Ishlar»dan boshlang"); } } }
+/** Missiya qadamlari: tashla (kuryer), ushla (ta'qib). true - shu yerda hal bo'ldi */
+export function qadam(s, dt, m) { const P = H.P, c = P.car;
+  if (s.do === 'tashla') { const p = place[s.a], d = hyp(P.x - p.x, P.z - p.z); if (d < 10 && (!c || Math.abs(c.v) * 3.6 < 36)) { SND.coin(); FX.sep('uchqun', p.px, 1.2, p.pz, 6); const q = m.npc[0]; if (q) { q.wave = true; H.gapir(q, 'oqyol', 2); } H.keyingi(); } return true; }
+  if (s.do === 'ushla') { let h = m.hol; if (!h) { const p = manzil('_9', 60, 110), r = nearRoad(p.x, p.z, undefined, 3), k = H.misMashina(s.c, r.s.x + r.s.ux * r.t, r.s.z + r.s.uz * r.t, Math.atan2(r.s.ux, r.s.uz), { look: H.randomLook(true), fiz: 2, npc: false, quv: 1, color: '#7a1620' }); h = m.hol = { c: k, q: qochish(p), tur: 0, uz: 0, v: 0 }; { const a = Math.atan2(h.q.x - k.x, h.q.z - k.z); if (Math.cos(a - k.yaw) < 0) k.yaw += Math.PI; } k.gear = 'D'; if (c) c.siren = true; }
+    const k = h.c, d = hyp(k.x - P.x, k.z - P.z); H.nishon(k); if (hyp(k.x - h.q.x, k.z - h.q.z) < 40) h.q = qochish(k); h.v += dt; const [ax, az, V] = YP.yolda(k, h.q.x, h.q.z, k.C.v / 3.6 * .72, dt), kuch = clamp(1 - k.dmg / 110, .3, 1); YP.boshqar(k, dt, H.grip(), ax, az, k.dmg >= 60 ? 0 : V * kuch * (d > 160 ? .6 : 1));
+    H.say(k.dmg >= 60 ? "Mashina to'xtadi" : `Qochayotgan mashina: ${Math.max(0, Math.round(100 - k.dmg / .6))}% · ${Math.round(d)} m`); h.uz = d > 380 ? h.uz + dt : 0; h.tur = h.v > 5 && d < 11 && Math.abs(k.v) < 1.5 ? h.tur + dt : Math.max(0, h.tur - dt); if (h.uz > 9) { H.yiqildi('Qochib ketdi'); return true; } if (h.tur > 1.8 || k.dmg >= 60 && Math.abs(k.v) < 1) { if (c) c.siren = false; k.fiz = 0; k.parked = true; k.vx = k.vz = k.v = 0; SND.coin(); H.keyingi(); } return true; }
+  return false; }
