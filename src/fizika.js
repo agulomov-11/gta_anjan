@@ -1,8 +1,8 @@
 // Mashina fizikasi (o'zimizniki): ikki o'qli shina modeli, og'irlik ko'chishi, tormoz/gaz bilan bo'lishilgan ilashish, osma prujinalari
 import { clamp, wrap, hyp, TAU, roadAt } from './data.js';
-const G = 9.81, RWD = { damas: 1, zhiguli: 1, bus: 1 }, AWD = { champion: 1 };
+const G = 9.81, RWD = { damas: 1, zhiguli: 1, bus: 1, moto: 1, skuter: 1, velo: 1 }, AWD = { champion: 1 };
 /** Har turning o'z fe'li: qaysi g'ildirak tortadi, og'irlik markazi, yumshoqlik */
-export function sozla(C, type) { return C.fz ||= { rwd: RWD[type] ? 1 : AWD[type] ? .5 : 0, h: C.bus ? 1.1 : C.van ? .78 : C.suv ? .68 : .54, a: C.wb * (RWD[type] && !C.van ? .5 : C.van ? .49 : .44), yum: C.bus ? 1.2 : C.van ? 1.45 : C.suv ? 1.25 : C.v > 210 ? .75 : 1, k2: (C.L ** 2 + C.W ** 2) / 12 * 1.12, mu: C.bus ? .72 : C.van ? .84 : C.v > 210 ? 1.04 : C.v > 180 ? .97 : .9 }; }
+export function sozla(C, type) { return C.fz ||= { rwd: RWD[type] ? 1 : AWD[type] ? .5 : 0, h: C.moto ? .46 : C.bus ? 1.1 : C.van ? .78 : C.suv ? .68 : .54, a: C.wb * (RWD[type] && !C.van ? .5 : C.van ? .49 : .44), yum: C.bus ? 1.2 : C.van ? 1.45 : C.suv ? 1.25 : C.v > 210 ? .75 : 1, k2: (C.L ** 2 + C.W ** 2) / 12 * 1.12, mu: C.moto ? (C.moto > 1 ? .62 : .86) : C.bus ? .72 : C.van ? .84 : C.v > 210 ? 1.04 : C.v > 180 ? .97 : .9 }; }
 /** Shina kuchi: burchakka qarab o'sadi, keyin ozgina pasayadi (sirpanish) */
 const shina = al => Math.sin(1.42 * Math.atan(8.5 * al));
 const NT = [0, 0, 0], PER = [0, .19, .34, .53, .77, 1.12];

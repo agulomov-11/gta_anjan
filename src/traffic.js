@@ -5,7 +5,7 @@ import { randomLook } from './people.js';
 import { yiqit, yiqilgan } from './fizika.js';
 import { signalAt, lightState, wallsAt, treeNear } from './world.js';
 export const cars = [], people = []; export const T0 = { t: 0 };
-const MIX = ['lacetti', 'lacetti', 'lacetti', 'cobalt', 'cobalt', 'cobalt', 'damas', 'damas', 'damas', 'spark', 'spark', 'nexia1', 'nexia1', 'nexia2', 'nexia2', 'matiz', 'matiz', 'nexia3', 'nexia3', 'onix', 'tracker', 'champion', 'champion', 'chazor', 'k5', 'malibu', 'tiko', 'zhiguli'];
+const MIX = ['lacetti', 'lacetti', 'lacetti', 'cobalt', 'cobalt', 'cobalt', 'damas', 'damas', 'damas', 'spark', 'spark', 'nexia1', 'nexia1', 'nexia2', 'nexia2', 'matiz', 'matiz', 'nexia3', 'nexia3', 'onix', 'tracker', 'champion', 'champion', 'chazor', 'k5', 'malibu', 'tiko', 'zhiguli', 'skuter', 'skuter', 'moto'];
 export const laneW = r => (r.w - .8) / r.lanes, laneO = (r, i) => r.one ? -r.w / 2 + .4 + (i + .5) * laneW(r) : r.lanes < 2 ? Math.max(1.08, r.w * .2) : (i + .5) * laneW(r), lanesDir = r => r.one ? r.lanes : Math.max(1, Math.floor(r.lanes / 2));
 let ids = 0; const ga = {}, gb = {}; export const makeCar = (type, x, z, yaw, o = {}) => ({ id0: ids++, type, C: CARS[type], x, z, yaw, vx: 0, vz: 0, v: 0, spin: 0, steer: 0, pitch: 0, roll: 0, dmg: 0, color: o.color || (type === 'bus' ? pick(['#e9b81f', '#e9b81f', '#2f8f5b']) : pick(PAINT)), plate: o.plate || randomPlate(), ...o });
 const E = c => { const s = c.e.s, d = c.e.d; return { ux: s.ux * d, uz: s.uz * d, ax: d > 0 ? s.x : s.X, az: d > 0 ? s.z : s.Z, l: s.l, r: s.r }; };
