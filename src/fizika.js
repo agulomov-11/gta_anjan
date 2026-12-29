@@ -2,7 +2,7 @@
 import { clamp, wrap, hyp, TAU, roadAt } from './data.js';
 const G = 9.81, RWD = { damas: 1, zhiguli: 1, bus: 1, moto: 1, skuter: 1, velo: 1 }, AWD = { champion: 1 };
 /** Har turning o'z fe'li: qaysi g'ildirak tortadi, og'irlik markazi, yumshoqlik */
-export function sozla(C, type) { return C.fz ||= { rwd: RWD[type] ? 1 : AWD[type] ? .5 : 0, h: C.moto ? .46 : C.bus ? 1.1 : C.van ? .78 : C.suv ? .68 : .54, a: C.wb * (RWD[type] && !C.van ? .5 : C.van ? .49 : .44), yum: C.bus ? 1.2 : C.van ? 1.45 : C.suv ? 1.25 : C.v > 210 ? .75 : 1, k2: (C.L ** 2 + C.W ** 2) / 12 * 1.12, mu: C.moto ? (C.moto > 1 ? .62 : .86) : C.bus ? .72 : C.van ? .84 : C.v > 210 ? 1.04 : C.v > 180 ? .97 : .9 }; }
+export function sozla(C, type) { return C.fz ||= { rwd: RWD[type] ? 1 : AWD[type] ? .5 : 0, h: C.moto ? .46 : C.bus ? 1.1 : C.van ? .78 : C.suv ? .68 : .54, a: C.wb * (RWD[type] && !C.van ? .5 : C.van ? .49 : .44), yum: C.bus ? 1.2 : C.van ? 1.45 : C.suv ? 1.25 : C.v > 210 ? .75 : 1, k2: (C.L ** 2 + C.W ** 2) / 12 * 1.12, mu: C.moto ? (C.moto > 1 ? .62 : .86) : C.bus ? .95 : C.van ? 1.16 : C.v > 210 ? 1.38 : C.v > 180 ? 1.3 : 1.24 }; }
 /** Shina kuchi: burchakka qarab o'sadi, keyin ozgina pasayadi (sirpanish) */
 const shina = al => Math.sin(1.42 * Math.atan(8.5 * al));
 const NT = [0, 0, 0], PER = [0, .19, .34, .53, .77, 1.12];
@@ -15,22 +15,24 @@ export function yur(c, dt, g, b, st, hb, gr) {
   if (c.rough !== undefined && c.rough !== rough) c.hv = (c.hv || 0) + Math.min(.9, Math.abs(c.v) * .05); c.rough = rough;
   const mom = quti(c, c.v, g, C.v / 3.6, dt);
   let slip = 0, acc = 0, al = 0; c.yr ||= 0;
+  // drift: qo'l tormozidan keyin orqa g'ildirak biroz sirpanib turadi, gaz bosilsa davom etadi
+  if (!C.moto) { const v = Math.abs(c.v); if (hb && v > 5) c.dr = 1; else c.dr = Math.max(0, (c.dr || 0) - dt * (v < 5 ? 4 : g > .2 && Math.abs(st) > .2 ? .55 : 1.7)); } const dr = c.dr || 0;
   for (let i = 0; i < n; i++) {
     const s = Math.sin(c.yaw), q = Math.cos(c.yaw), f = c.vx * s + c.vz * q, l = c.vx * q - c.vz * s, sp = hyp(f, l), af = Math.abs(f), d = f < -.3 ? -1 : 1;
     // rul: tezlikda burchak kamayadi, sirpanganda o'zi biroz teskariga oladi
-    const sur = sp > 5 && f > 0 ? Math.atan2(l, af) : 0, lim = Math.min(.62, Math.atan(C.wb * mu * G / Math.max(6, sp * sp)) * 1.05 + .055), want = clamp(st * lim + clamp(sur * (hb ? .35 : .85), -.5, .5), -.68, .68), rate = (Math.abs(want) < Math.abs(c.steer) ? 5 : 3.4) / (1 + sp * .03);
+    const sur = sp > 5 && f > 0 ? Math.atan2(l, af) : 0, lim = Math.min(.62, Math.atan(C.wb * mu * G / Math.max(6, sp * sp)) * 1.05 + .055), want = clamp(st * lim + clamp(sur * (.85 - dr * .25), -.55, .55), -.72, .72), rate = (Math.abs(want) < Math.abs(c.steer) ? 5 : 3.4) / (1 + sp * .03);
     c.steer += clamp(want - c.steer, -rate * h, rate * h);
     // o'qlarga tushgan og'irlik (g ga nisbatan)
     const bb = C.wb - F.a, tr = clamp((c.ax || 0) * F.h / C.wb / G, -.3, .3), Nf = clamp(bb / C.wb - tr, .12, .88), Nr = 1 - Nf;
     // bo'ylama kuchlar
     let eng = 0; if (g && !dead) eng = g > 0 ? pw * Math.max(0, 1 - (Math.max(0, f) / vm) ** 1.7) * g * mom : f > -7.5 ? g * pw * .8 : 0;
-    const cap = mu * G, brF = Math.min(b * 6.1, cap * Nf), brR = Math.min(b * 3.4 + hb * 7, cap * Nr * (hb ? .8 : 1));
+    const cap = mu * G, brF = Math.min(b * 6.1, cap * Nf), brR = Math.min(b * 3.4 + hb * (C.moto ? 7 : 4.2), cap * Nr * (hb ? .8 : 1));
     let ef = eng * (1 - F.rwd), er = eng * F.rwd; const lf = cap * Nf, lr = cap * Nr, spinR = Math.abs(er) > lr, spinF = Math.abs(ef) > lf; ef = clamp(ef, -lf, lf); er = clamp(er, -lr * .92, lr * .92); c.wsp = spinR || spinF ? 1 : 0;
     const res = (g ? 0 : .4 + .7 * (c.rn || 0) / c.ge) + (rough ? .9 : .12) + .00125 * sp * sp + (dead ? .6 : 0), fb = -Math.sign(f) * Math.min(af / h, brF + brR + res);
     // yon kuchlar: bo'ylama kuch qancha ko'p bo'lsa, yon ilashish shuncha kam
     const fx = (F_, N, br) => Math.sqrt(Math.max(.12, 1 - Math.min(1, (Math.abs(F_) + br) / (cap * N)) ** 2 * .8));
     const vk = clamp((sp - 1.2) / 3.2, 0, 1), aF = Math.atan2(l + c.yr * F.a, Math.max(af, 1.2)) - c.steer * d, aR = Math.atan2(l - c.yr * bb, Math.max(af, 1.2));
-    const yF = -shina(aF) * cap * Nf * fx(ef, Nf, brF), yR = -shina(aR) * cap * Nr * fx(er, Nr, brR) * (hb ? .5 : 1.04), cs = Math.cos(c.steer), sn = Math.sin(c.steer);
+    const yF = -shina(aF) * cap * Nf * fx(ef, Nf, brF), yR = -shina(aR) * cap * Nr * fx(er, Nr, brR) * (C.moto ? hb ? .5 : 1.04 : 1.04 - dr * (C.van ? .33 : .52)), cs = Math.cos(c.steer), sn = Math.sin(c.steer);
     let fa = ef * cs + er + fb - yF * sn * d * .6, la = yF * cs + yR; const ya = (F.a * yF * cs - bb * yR) / F.k2;
     c.yr += ya * h * vk; c.yr *= Math.exp(-h * (.5 + (hb ? 0 : .5)));
     if (vk < 1) { const w = f * Math.tan(c.steer) / C.wb, k = (1 - vk) * Math.min(1, h * 14); c.yr += (w - c.yr) * k; la = la * vk + (w * bb - l) / h * k; } // sekin yurganda oddiy burilish

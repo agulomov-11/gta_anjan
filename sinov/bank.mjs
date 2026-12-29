@@ -1,0 +1,5 @@
+// Markaziy bank yaqindan, ko'cha taxtasi orqasidan. node sinov/bank.mjs PORT
+import {start} from './lib.mjs';const b=await start({port:+process.argv[2],w:800,h:450});await b.go('?auto');await b.ready();const E=b.ev;await E(`D33.YP.Y.off=true;D33.setQ(2);D33.S.set.q='2';D33.hour(11);D33.setWx('clear',true);D33.tele(1130,975,0)`);await b.ms(2500);
+let i=0;for(const [x,y,z,X,Y,Z] of [[1144.7-.54*22,5,996.7-.84*22,1144.7,4,996.7],[1144.7-.54*20+26,6,996.7-.84*20-18,1150,4,1000]]){await E(`D33.pauseIt(true);D33.free(${x},${y},${z},${X},${Y},${Z})`);await b.ms(150);await b.shot('bn'+i++);}
+const s=await E(`(()=>{for(const k of D33.W.tiles.keys())for(const o of D33.W.belgi(k))if(o.n&&Math.hypot(o[0]-D33.P.x,o[1]-D33.P.z)<150)return o.slice(0,3)})()`);if(s){await E(`D33.free(${s[0]}-Math.sin(${s[2]}+.3)*4,2.2,${s[1]}-Math.cos(${s[2]}+.3)*4,${s[0]},2.8,${s[1]})`);await b.ms(150);await b.shot('bn2');}
+await E(`D33.pauseIt(false);D33.tele(D33.place.bozor.x,D33.place.bozor.z,0)`);await b.ms(2500);await b.shot('bn3');console.log(b.log.slice(0,3).join('\n')||'xato yoq');b.stop();
