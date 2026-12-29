@@ -1,0 +1,10 @@
+// 4 yulduzda nima buziladi: joyida aylangan mashina, qotish, yotib qolgan odam. node sinov/yulduz.mjs PORT ma|yo|tur
+import {start} from './lib.mjs';const tur=process.argv[3],b=await start({port:+process.argv[2]});await b.go('?auto');await b.ready();
+const r=await b.ev(`(async()=>{const D=D33,Y=D.YP.Y,p=D.place.ozbegim;D.hour(11);D.setWx('clear',true);D.tele(p.x,p.z,p.yaw);if('${tur}'!=='yo'){D.sit(D.own());D.tele(p.x,p.z,p.yaw);}
+const ay=new Map(),bad={},o=[];let mx=0,sek=0,yot=0,yotM=0,uz=[],tun=[],hibsda=0;const N=60*100;let wy=0;for(let i=0;i<N;i++){if(i%60==0&&Y.lvl<4&&i<N*.9){Y.lvl=4;Y.yoq=0;}D.P.hp=100;if(D.P.car)D.P.car.dmg=0;
+if('${tur}'==='ma'){D.K.KeyW=i%900<700;D.K.KeyS=i%900>820;D.K.KeyA=i%400<60;D.K.KeyD=i%400>200&&i%400<255;}else if('${tur}'==='yo'){D.K.KeyW=i%600<400;D.K.ShiftLeft=1;D.K.KeyA=i%300<40;}
+const t=performance.now();D.step(1/60);const d=performance.now()-t;tun.push(d);if(d>30){sek++;uz.push([i,Math.round(d)]);}
+if(D.P.fall)yot++;else{yotM=Math.max(yotM,yot);yot=0;}
+for(const c of D.TR.cars){let a=ay.get(c);if(!a){ay.set(c,a={y:c.yaw,s:0,x:c.x,z:c.z,t:0});continue;}let q=c.yaw-a.y;q=Math.atan2(Math.sin(q),Math.cos(q));a.s+=q;a.y=c.yaw;if(Math.hypot(c.x-a.x,c.z-a.z)>14){a.x=c.x;a.z=c.z;a.s=0;}if(Math.abs(a.s)>8&&!a.b){a.b=1;o.push({i,ty:c.type,npc:!!c.npc,ypx:!!c.ypx,fiz:!!c.fiz,men:c===D.P.car,v:+c.v.toFixed(1),yr:+(c.yr||0).toFixed(2),kw:+(c.kw||0).toFixed(2),back:c.back,turn:!!c.turn,lost:c.lost,uz:+Math.hypot(c.x-D.P.x,c.z-D.P.z).toFixed(0)});}if(!isFinite(c.x+c.z+c.yaw+c.v))bad.nan=1;}
+if(i%240==0)await new Promise(r=>setTimeout(r,0));}
+tun.sort((a,b)=>a-b);return JSON.stringify({lvl:Y.lvl,ayl:o.slice(0,12),aylSoni:o.length,ort:+tun[N/2].toFixed(2),p99:+tun[Math.floor(N*.99)].toFixed(1),max:+tun[N-1].toFixed(0),sek,uz:uz.slice(0,8),yotM:+(yotM/60).toFixed(1),yot,mashina:D.TR.cars.length,ypx:D.TR.cars.filter(c=>c.ypx).length,pul:D.S.money,bad});})()`);console.log(tur,r);await b.shot('yul_'+tur);console.log(b.log.slice(0,5).join('\n')||'xato yoq');b.stop();

@@ -1,0 +1,6 @@
+// Qotish (sekin kadr) qaysi funksiyadan: CPU profil. node sinov/qotish.mjs PORT
+import {start} from './lib.mjs';import {build} from 'esbuild';import fs from 'fs';
+const b=await start({port:+process.argv[2]});await b.go('?auto');await b.ready();
+console.log(await b.ev(`(async()=>{const D=D33,Y=D.YP.Y,p=D.place.ozbegim;D.hour(11);D.setWx('clear',true);D.tele(p.x,p.z,p.yaw);D.sit(D.own());D.tele(p.x,p.z,p.yaw);const o={};
+const N=60*60;const l=[];for(let i=0;i<N;i++){if(i%60==0){Y.lvl=4;Y.yoq=0;}D.P.hp=100;if(D.P.car)D.P.car.dmg=0;D.K.KeyW=i%900<700;D.K.KeyS=i%900>820;D.K.KeyA=i%400<60;D.K.KeyD=i%400>200&&i%400<255;const n0=D.TR.cars.filter(c=>c.fiz).length,tl=D.W.tiles.size,t=performance.now();D.step(1/60);const d=performance.now()-t;if(d>14)l.push([i,Math.round(d),'ypx',n0+'>'+D.TR.cars.filter(c=>c.fiz).length,'tayl',tl+'>'+D.W.tiles.size]);if(i%240==0)await new Promise(r=>setTimeout(r,0));}
+const c=D.P;const v=[];const t0=performance.now();let q=0,mx=0;for(let i=0;i<60;i++){const a=Math.random()*6.28,R=60+Math.random()*200,t=performance.now();D.YP.yolda({x:c.x+Math.sin(a)*R,z:c.z+Math.cos(a)*R,yaw:0,v:5},c.x,c.z,34,0);const d=performance.now()-t;q+=d;mx=Math.max(mx,d);}return JSON.stringify({sekin:l,yol60:{ort:+(q/60).toFixed(1),max:+mx.toFixed(0)}});})()`));b.stop();
